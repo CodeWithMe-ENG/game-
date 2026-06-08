@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8" />
+
+<meta name="viewport"
+content="width=device-width,
+initial-scale=1.0,
+maximum-scale=1.0,
+user-scalable=no,
+viewport-fit=cover"/>
+
+<meta name="theme-color" content="#111111"/>
+
+<title> Color Reflex Challenge</title>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+<style>
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+
+html,body{
+  width:100%;
+  min-height:100%;
+  overflow-x:hidden;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  font-family:Arial,sans-serif;
+}
+
+body{
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+  padding:15px;
+  background:#111;
+  transition:background 0.2s linear;
+  overscroll-behavior-y:auto;
+
+  user-select:none;
+  -webkit-user-select:none;
+
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom);
+  padding-left:env(safe-area-inset-left);
+  padding-right:env(safe-area-inset-right);
+
+  will-change:background;
+}
+
+
+#loader{
+  position:fixed;
+  inset:0;
+  background:#111;
+  color:white;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  z-index:9999;
+  font-size:30px;
+  font-weight:bold;
+}
+
+
+.game{
+  width:100%;
+  max-width:430px;
+
+  background:rgba(255,255,255,0.15);
+
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+
+  border-radius:24px;
+  padding:22px;
+
+  color:white;
+  text-align:center;
+
+  box-shadow:0 10px 30px rgba(0,0,0,0.3);
+
+  animation:pop 0.35s ease;
+}
+
+@keyframes pop{
+
+  from{
+    transform:scale(0.92);
+    opacity:0;
+  }
+
+  to{
+    transform:scale(1);
+    opacity:1;
+  }
+}
+
+h1{
+  font-size:32px;
+  margin-bottom:10px;
+}
+
+.subtitle{
+  opacity:0.8;
+  font-size:14px;
+  margin-bottom:22px;
+}
+
+
+.stats{
+  display:flex;
+  gap:12px;
+  margin-bottom:22px;
+}
+
+.card{
+  flex:1;
+
+  background:rgba(255,255,255,0.12);
+
+  padding:14px;
+  border-radius:18px;
+}
+
+.label{
+  font-size:13px;
+  opacity:0.8;
+}
+
+.value{
+  margin-top:6px;
+  font-size:24px;
+  font-weight:bold;
+}
+
+.target-box{
+  background:rgba(255,255,255,0.12);
+
+  padding:22px;
+  border-radius:20px;
+
+  margin-bottom:22px;
+}
+
+.target-label{
+  font-size:14px;
+  opacity:0.8;
+  margin-bottom:10px;
+}
+
+.target-color{
+  font-size:34px;
+  font-weight:bold;
+  letter-spacing:2px;
+}
+
+
+.buttons{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+}
+
+button{
+  border:none;
+  height:72px;
+  border-radius:18px;
+  font-size:18px;
+  font-weight:bold;
+  cursor:pointer;
+  transition:0.08s;
+  color:white;
+  user-select:none;
+  touch-action:manipulation;
+}
+
+button:active{
+  transform:scale(0.94);
+  opacity:0.9;
+}
+
+.red{
+  background:#ff3b30;
+}
+
+.blue{
+  background:#0a84ff;
+}
+
+.green{
+  background:#30d158;
+}
+
+.yellow{
+  background:#ffd60a;
+  color:#111;
+}
+
+
+.reaction{
+  margin-top:20px;
+  font-size:18px;
+  font-weight:bold;
+}
+
+.best{
+  margin-top:10px;
+  font-size:15px;
+  opacity:0.9;
+}
+
+
+.action-btn{
+  width:100%;
+  height:58px;
+
+  margin-top:16px;
+
+  border:none;
+  border-radius:16px;
+
+  background:white;
+  color:black;
+
+  font-size:18px;
+  font-weight:bold;
+}
+
+
+.game-over{
+  display:none;
+
+  margin-top:22px;
+
+  background:rgba(0,0,0,0.2);
+
+  padding:22px;
+  border-radius:20px;
+}
+
+.game-over h2{
+  margin-bottom:12px;
+}
+
+
+@media(max-width:420px){
+
+  h1{
+    font-size:28px;
+  }
+
+  .target-color{
+    font-size:28px;
+  }
+
+  button{
+    height:66px;
+    font-size:16px;
+  }
+}
+
+</style>
+
+</head>
+
+<body>
+
+
+<div id="loader">
+   Loading...
+</div>
+
+
+<div class="game">
+
+  <h1> Color Reflex</h1>
+
+  <div class="subtitle">
+    Tap the correct color as fast as possible
+  </div>
+
+
+  <div class="stats">
+
+    <div class="card">
+
+      <div class="label">
+        Score
+      </div>
+
+      <div class="value" id="score">
+        0
+      </div>
+
+    </div>
+
+    <div class="card">
+
+      <div class="label">
+        Time
+      </div>
+
+      <div class="value">
+        <span id="timer">3</span>s
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <div class="target-box">
+
+    <div class="target-label">
+      TAP THIS COLOR
+    </div>
+
+    <div class="target-color" id="targetColor">
+      RED
+    </div>
+
+  </div>
+
+
+  <div class="buttons">
+
+    <button class="red" data-color="red">
+      RED
+    </button>
+
+    <button class="blue" data-color="blue">
+      BLUE
+    </button>
+
+    <button class="green" data-color="green">
+      GREEN
+    </button>
+
+    <button class="yellow" data-color="yellow">
+      YELLOW
+    </button>
+
+  </div>
+
+  <div class="reaction">
+     Reaction:
+    <span id="reaction">0.00</span>s
+  </div>
+
+
+  <div class="best">
+     Best Score:
+    <span id="bestScore">0</span>
+  </div>
+
+
+  <a href="leaderboard.html">
+
+    <button class="action-btn">
+       Full Leaderboard
+    </button>
+
+  </a>
+
+
+  <div class="game-over" id="gameOver">
+
+    <h2>Game Over</h2>
+
+    <p>
+      Final Score:
+      <strong id="finalScore">0</strong>
+    </p>
+
+    <button class="action-btn"
+            id="restartBtn">
+
+       Play Again
+
+    </button>
+
+  </div>
+
+</div>
+
+
+<audio id="correctSound"
+src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3"></audio>
+
+<audio id="wrongSound"
+src="https://assets.mixkit.co/active_storage/sfx/2955/2955-preview.mp3"></audio>
+
+<script>
+
+
+const firebaseConfig = {
+
+  apiKey: "AIzaSyAj5fu8dwgB3x6hFAuCe6gPUcWKrRocl8o",
+
+  authDomain: "game-c1489.firebaseapp.com",
+
+  databaseURL:
+  "https://game-c1489-default-rtdb.asia-southeast1.firebasedatabase.app",
+
+  projectId: "game-c1489",
+
+  storageBucket: "game-c1489.firebasestorage.app",
+
+  messagingSenderId: "967067631254",
+
+  appId:
+  "1:967067631254:web:09f152cd606867f7a20cb7"
+
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const db = firebase.database();
+
+
+const colors = [
+  "red",
+  "blue",
+  "green",
+  "yellow"
+];
+
+let currentColor = "";
+
+let score = 0;
+
+let timerInterval;
+
+let timeLeft = 3;
+
+let startTime = 0;
+
+let gameEnded = false;
+
+const scoreEl =
+document.getElementById("score");
+
+const timerEl =
+document.getElementById("timer");
+
+const targetEl =
+document.getElementById("targetColor");
+
+const reactionEl =
+document.getElementById("reaction");
+
+const bestScoreEl =
+document.getElementById("bestScore");
+
+const gameOverEl =
+document.getElementById("gameOver");
+
+const finalScoreEl =
+document.getElementById("finalScore");
+
+
+const savedBest =
+localStorage.getItem("bestScore");
+
+if(savedBest){
+  bestScoreEl.innerText = savedBest;
+}
+
+
+function randomColor(){
+
+  return colors[
+    Math.floor(
+      Math.random() * colors.length
+    )
+  ];
+}
+
+
+function vibrate(ms){
+
+  if(navigator.vibrate){
+    navigator.vibrate(ms);
+  }
+}
+
+
+function startRound(){
+
+  clearInterval(timerInterval);
+
+  currentColor = randomColor();
+
+  targetEl.innerText =
+  currentColor.toUpperCase();
+
+  document.body.style.background =
+  `linear-gradient(
+    135deg,
+    ${currentColor},
+    #111
+  )`;
+
+  startTime = performance.now();
+
+  timeLeft =
+  Math.max(
+    1,
+    3 - Math.floor(score / 5)
+  );
+
+  timerEl.innerText = timeLeft;
+
+  timerInterval = setInterval(() => {
+
+    timeLeft--;
+
+    timerEl.innerText = timeLeft;
+
+    if(timeLeft <= 0){
+      endGame();
+    }
+
+  },1000);
+}
+
+function handleChoice(selected){
+
+  if(gameEnded) return;
+
+  if(selected === currentColor){
+
+    vibrate(30);
+
+    document
+    .getElementById("correctSound")
+    .play();
+
+    const reaction =
+    (
+      (performance.now() - startTime)
+      /1000
+    ).toFixed(2);
+
+    reactionEl.innerText = reaction;
+
+    score++;
+
+    scoreEl.innerText = score;
+
+
+    const currentBest =
+    Number(
+      localStorage.getItem("bestScore")
+    ) || 0;
+
+    if(score > currentBest){
+
+      localStorage.setItem(
+        "bestScore",
+        score
+      );
+
+      bestScoreEl.innerText = score;
+    }
+
+    startRound();
+
+  }else{
+
+    vibrate([100,50,100]);
+
+    endGame();
+  }
+}
+
+
+function saveScore(){
+
+  let username =
+  localStorage.getItem("reflexUser");
+
+  if(!username){
+
+    username =
+    prompt("Enter Username");
+
+    if(
+      !username ||
+      username.trim() === ""
+    ){
+      username = "Player";
+    }
+
+    localStorage.setItem(
+      "reflexUser",
+      username
+    );
+  }
+
+  db.ref("leaderboard").push({
+
+    name: username,
+
+    score: score,
+
+    time: Date.now()
+
+  });
+}
+
+
+function endGame(){
+
+  if(gameEnded) return;
+
+  gameEnded = true;
+
+  clearInterval(timerInterval);
+
+  document
+  .getElementById("wrongSound")
+  .play();
+
+  finalScoreEl.innerText = score;
+
+  gameOverEl.style.display = "block";
+
+  if(score > 0){
+    saveScore();
+  }
+}
+
+
+function restartGame(){
+
+  gameEnded = false;
+
+  score = 0;
+
+  scoreEl.innerText = 0;
+
+  reactionEl.innerText = "0.00";
+
+  gameOverEl.style.display = "none";
+
+  startRound();
+}
+
+
+document
+.querySelectorAll("button[data-color]")
+
+.forEach(btn => {
+
+  btn.addEventListener("click", () => {
+
+    handleChoice(
+      btn.dataset.color
+    );
+
+  });
+
+  btn.addEventListener(
+    "touchstart",
+
+    (e) => {
+
+      e.preventDefault();
+
+      handleChoice(
+        btn.dataset.color
+      );
+
+    },
+
+    { passive:false }
+
+  );
+
+});
+
+
+document
+.getElementById("restartBtn")
+.addEventListener(
+  "click",
+  restartGame
+);
+
+
+window.addEventListener("load", () => {
+
+  document
+  .getElementById("loader")
+  .style.display = "none";
+
+});
+
+/* START */
+
+startRound();
+
+</script>
+
+</body>
+</html>
